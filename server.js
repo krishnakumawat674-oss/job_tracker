@@ -8,8 +8,8 @@ await connectDB()
 
 const PORT = process.env.PORT || 5000;
 
-app.listen(process.env.PORT, () => {
-    return console.log("server is running on PORT", process.env.PORT)
+app.listen(PORT, () => {
+    return console.log("server is running on PORT", PORT)
 })
 }
 
