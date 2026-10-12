@@ -8,12 +8,15 @@ const app = express()
 
 app.use(express.json())
 app.use(cookieParser())
-app.use(router)
-app.use(userRouter)
+
 
 app.get('/', (req, res) => {
 return res.json("Landing Page")
 })
+
+app.use(router)
+app.use(userRouter)
+
 
 app.use(errMiddleware)
 

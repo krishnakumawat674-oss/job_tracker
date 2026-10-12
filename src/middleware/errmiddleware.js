@@ -1,5 +1,5 @@
 
-const errMiddleware = async (err, req, res, next) => {
+const errMiddleware = (err, req, res, next) => {
 console.error(err)
 
   // Authentication error

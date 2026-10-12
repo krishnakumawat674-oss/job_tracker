@@ -106,47 +106,98 @@ const registeruser = async (req, res, next) => {
   }
 };
 
-const loginUser = async (req, res) => {
-    const data  = req.body
 
-    const user = await userModel.findOne({email : data.email})
+const loginUser = async (req, res, next) => {
+  try {
+    // 1. Validate request body
+    const data = req.body;
 
-    if(!user) {
-        return res.status(401).json({
-            message : "Unauthorized",
-            success : false
-        })
-    }
-    
-    const checkPassword = await bcrypt.compare(data.password, user.password)
-
-    if(!checkPassword) {
-        return res.status(401).json({
-            message : "Unauthorized",
-            success : false
-        })
+    if (!data || typeof data !== "object" || Array.isArray(data)) {
+      return res.status(400).json({
+        message: "Please provide valid request data.",
+        success: false,
+      });
     }
 
+    // 2. Validate required fields
+    const { email: rawEmail, password } = data;
+
+    if (
+      typeof rawEmail !== "string" ||
+      typeof password !== "string" ||
+      !rawEmail.trim() ||
+      !password.trim()
+    ) {
+      return res.status(400).json({
+        message: "Email and password are required.",
+        success: false,
+      });
+    }
+
+    // 3. Normalize email
+    const email = rawEmail.trim().toLowerCase();
+
+    // 4. Basic email validation
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    if (email.length > 254 || !emailRegex.test(email)) {
+      return res.status(400).json({
+        message: "Please provide a valid email address.",
+        success: false,
+      });
+    }
+
+    // 5. Find user and explicitly select password hash
+    const user = await userModel
+      .findOne({ email })
+      .select("+password");
+
+    // Use the same response for unknown email and wrong password
+    if (!user) {
+      return res.status(401).json({
+        message: "Invalid email or password.",
+        success: false,
+      });
+    }
+
+    // 6. Verify password
+    const checkPassword = await bcrypt.compare(
+      password,
+      user.password
+    );
+
+    if (!checkPassword) {
+      return res.status(401).json({
+        message: "Invalid email or password.",
+        success: false,
+      });
+    }
+
+    // 7. Create access token
     const accessToken = jwt.sign(
-        {userId : user._id},
-        process.env.ACCESS_TOKEN_SECRET,
-        {expiresIn : process.env.ACCESS_TOKEN_EXPIRATION} 
-    )
+      { userId: user._id },
+      process.env.ACCESS_TOKEN_SECRET,
+      { expiresIn: process.env.ACCESS_TOKEN_EXPIRATION }
+    );
 
+    // 8. Send cookie and safe response
     return res
-    .cookie("accessToken", accessToken,
-        {
-            httpOnly : true,
-            secure : false,
-            sameSite : "strict"
+      .cookie("accessToken", accessToken, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "strict",
+        path: "/",
+      })
+      .status(200)
+      .json({
+        message: "Login successful.",
+        success: true,
+      });
+  } catch (error) {
+    // Pass unexpected errors to central error middleware
+    return next(error);
+  }
+};
 
-        }
-    )
-    .status(200)
-    .json({
-        message : "login successfull",
-        success : true
-    })
-}
 
 module.exports = { registeruser, loginUser };
