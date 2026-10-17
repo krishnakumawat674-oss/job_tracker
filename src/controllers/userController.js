@@ -184,8 +184,8 @@ const loginUser = async (req, res, next) => {
     return res
       .cookie("accessToken", accessToken, {
         httpOnly: true,
-        secure: process.env.NODE_ENV === "production",
-        sameSite: "strict",
+        secure: true,
+        sameSite: "none",
         path: "/",
       })
       .status(200)
