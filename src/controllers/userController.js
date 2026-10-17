@@ -224,4 +224,24 @@ const getCurrentUser = async (req, res, next) => {
   }
 }
 
-module.exports = { registeruser, loginUser, getCurrentUser };
+const logoutUser = async (req, res, next) => {
+   try {
+    res
+    .clearCookie("accessToken", {
+      httpOnly : true,
+      secure : true,
+      sameSite : "none",
+      path : "/"
+    })
+    .status(200)
+    .json({
+      "message" : "User logout successfully",
+      success : true
+    })
+   } catch (error) {
+    next(error)
+   }
+}
+
+
+module.exports = { registeruser, loginUser, getCurrentUser, logoutUser };
