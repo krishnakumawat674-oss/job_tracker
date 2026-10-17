@@ -199,5 +199,29 @@ const loginUser = async (req, res, next) => {
   }
 };
 
+const getCurrentUser = async (req, res, next) => {
+  try {
+    const userId = req.user.userId;
+  
+    const user = await userModel.findById(userId)
+  
+    if(!user) {
+      return res.status(404).json({
+        message : "user does not exists",
+        success : false
+      })
+    }
+  
+    return res.status(200).json({
+      id : user._id,
+       name : user.name,
+      email : user.email,
+    success : true
+    })
+  
+  } catch (error) {
+    next(error)
+  }
+}
 
-module.exports = { registeruser, loginUser };
+module.exports = { registeruser, loginUser, getCurrentUser };
