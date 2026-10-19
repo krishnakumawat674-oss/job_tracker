@@ -137,14 +137,39 @@ if (invalidParams.length > 0) {
       .limit(limit);
 
     const totalApplications = await applicationModel.countDocuments(query);
+    const appliedCount = await applicationModel.countDocuments({
+  user: userId,
+  status: "Applied",
+   });
+
+const interviewCount = await applicationModel.countDocuments({
+  user: userId,
+  status: "Interview",
+});
+
+const rejectedCount = await applicationModel.countDocuments({
+  user: userId,
+  status: "Rejected",
+});
+
+const offerCount = await applicationModel.countDocuments({
+  user: userId,
+  status: "Offer",
+});
+
     const totalPages = Math.ceil(totalApplications / limit);
 
     return res.status(200).json({
       application: application,
       totalApplications: totalApplications,
+      totalInterview :  interviewCount,
+      totalRejected : rejectedCount,
+      totalApplied : appliedCount,
+      totalOffer : offerCount,
       totalPages: totalPages,
       currentPage: page,
       success: true,
+
     });
   } catch (error) {
     next(error);
