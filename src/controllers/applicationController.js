@@ -76,7 +76,7 @@ if (invalidParams.length > 0) {
 
 
     const allowedStatuses = ["Applied", "Interview", "Rejected", "Offer"];
-    const allowedSort = ['newest', 'oldest']
+    const allowedSort = ['newest', 'oldest', 'company']
     
     if (!Number.isInteger(page) || page < 1) {
       return res.status(400).json({
@@ -101,14 +101,18 @@ if (invalidParams.length > 0) {
 
     const skip = (page - 1) * limit;
 
-    let query = {};
+    const query = { user: userId };
 
-    if (searchValue) {
-      query.user = userId;
-      query.company = { $regex: searchValue, $options: "i" };
-    } else {
-      query.user = userId;
-    }
+if (searchValue?.trim()) {
+  const escapedSearch = searchValue
+    .trim()
+    .replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+  query.$or = [
+    { company: { $regex: escapedSearch, $options: "i" } },
+    { jobRole: { $regex: escapedSearch, $options: "i" } },
+  ];
+}
 
     if (status && !allowedStatuses.includes(status)) {
       return res.status(400).json({
@@ -128,13 +132,16 @@ if (invalidParams.length > 0) {
         })
     }
 
-    const application = await applicationModel
-      .find(query)
-      .sort({
-        createdAt: sort === "oldest" ? 1 : -1,
-      })
-      .skip(skip)
-      .limit(limit);
+    const sortQuery =
+  sort === "company"
+    ? { company: 1 }
+    : { applicationDate: sort === "oldest" ? 1 : -1 };
+
+const application = await applicationModel
+  .find(query)
+  .sort(sortQuery)
+  .skip(skip)
+  .limit(limit);
 
     const totalApplications = await applicationModel.countDocuments(query);
     const appliedCount = await applicationModel.countDocuments({
