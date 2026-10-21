@@ -130,46 +130,32 @@ console.time("getApplications total");
         ? { company: 1 }
         : { applicationDate: sort === "oldest" ? 1 : -1 };
 
-   
-        
-const [
-  application,
-  totalApplications,
-  appliedCount,
-  interviewCount,
-  rejectedCount,
-  offerCount,
-] = await Promise.all([
-  applicationModel
-    .find(query)
-    .sort(sortQuery)
-    .skip(skip)
-    .limit(limit)
-    .lean(),
+    const application = await applicationModel
+      .find(query)
+      .sort(sortQuery)
+      .skip(skip)
+      .limit(limit);
 
-  applicationModel.countDocuments(query),
+    const totalApplications = await applicationModel.countDocuments(query);
+    const appliedCount = await applicationModel.countDocuments({
+      user: userId,
+      status: "Applied",
+    });
 
-  applicationModel.countDocuments({
-    user: userId,
-    status: "Applied",
-  }),
+    const interviewCount = await applicationModel.countDocuments({
+      user: userId,
+      status: "Interview",
+    });
 
-  applicationModel.countDocuments({
-    user: userId,
-    status: "Interview",
-  }),
+    const rejectedCount = await applicationModel.countDocuments({
+      user: userId,
+      status: "Rejected",
+    });
 
-  applicationModel.countDocuments({
-    user: userId,
-    status: "Rejected",
-  }),
-
-  applicationModel.countDocuments({
-    user: userId,
-    status: "Offer",
-  }),
-]);
-
+    const offerCount = await applicationModel.countDocuments({
+      user: userId,
+      status: "Offer",
+    });
 
     const totalPages = Math.ceil(totalApplications / limit);
 console.timeEnd("getApplications total");
