@@ -45,6 +45,9 @@ const createApplication = async (req, res, next) => {
 
 const getApplications = async (req, res, next) => {
   try {
+
+    console.time("getApplications total");
+
     const userId = req.user.userId;
     const searchValue = req.query.search;
     const sort = req.query.sort;
@@ -52,32 +55,24 @@ const getApplications = async (req, res, next) => {
     const page = Number(req.query.page ?? 1);
     const limit = Number(req.query.limit ?? 5);
 
-    
-const allowedQueryParams = [
-  "search",
-  "sort",
-  "status",
-  "page",
-  "limit",
-];
+    const allowedQueryParams = ["search", "sort", "status", "page", "limit"];
 
-const queryParams = Object.keys(req.query);
+    const queryParams = Object.keys(req.query);
 
-const invalidParams = queryParams.filter(
-  (param) => !allowedQueryParams.includes(param)
-);
+    const invalidParams = queryParams.filter(
+      (param) => !allowedQueryParams.includes(param),
+    );
 
-if (invalidParams.length > 0) {
-  return res.status(400).json({
-    message: `Invalid query parameter: ${invalidParams.join(", ")}`,
-    success: false,
-  });
-}
-
+    if (invalidParams.length > 0) {
+      return res.status(400).json({
+        message: `Invalid query parameter: ${invalidParams.join(", ")}`,
+        success: false,
+      });
+    }
 
     const allowedStatuses = ["Applied", "Interview", "Rejected", "Offer"];
-    const allowedSort = ['newest', 'oldest', 'company']
-    
+    const allowedSort = ["newest", "oldest", "company"];
+
     if (!Number.isInteger(page) || page < 1) {
       return res.status(400).json({
         message: "page must be a positive Integer",
@@ -103,16 +98,16 @@ if (invalidParams.length > 0) {
 
     const query = { user: userId };
 
-if (searchValue?.trim()) {
-  const escapedSearch = searchValue
-    .trim()
-    .replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    if (searchValue?.trim()) {
+      const escapedSearch = searchValue
+        .trim()
+        .replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-  query.$or = [
-    { company: { $regex: escapedSearch, $options: "i" } },
-    { jobRole: { $regex: escapedSearch, $options: "i" } },
-  ];
-}
+      query.$or = [
+        { company: { $regex: escapedSearch, $options: "i" } },
+        { jobRole: { $regex: escapedSearch, $options: "i" } },
+      ];
+    }
 
     if (status && !allowedStatuses.includes(status)) {
       return res.status(400).json({
@@ -125,58 +120,57 @@ if (searchValue?.trim()) {
       query.status = status;
     }
 
-    if(sort && !allowedSort.includes(sort)){
-        return res.status(400).json({
-            message : "Invalid sort",
-            success : false
-        })
+    if (sort && !allowedSort.includes(sort)) {
+      return res.status(400).json({
+        message: "Invalid sort",
+        success: false,
+      });
     }
 
     const sortQuery =
-  sort === "company"
-    ? { company: 1 }
-    : { applicationDate: sort === "oldest" ? 1 : -1 };
+      sort === "company"
+        ? { company: 1 }
+        : { applicationDate: sort === "oldest" ? 1 : -1 };
 
-const application = await applicationModel
-  .find(query)
-  .sort(sortQuery)
-  .skip(skip)
-  .limit(limit);
+    const application = await applicationModel
+      .find(query)
+      .sort(sortQuery)
+      .skip(skip)
+      .limit(limit);
 
     const totalApplications = await applicationModel.countDocuments(query);
     const appliedCount = await applicationModel.countDocuments({
-  user: userId,
-  status: "Applied",
-   });
+      user: userId,
+      status: "Applied",
+    });
 
-const interviewCount = await applicationModel.countDocuments({
-  user: userId,
-  status: "Interview",
-});
+    const interviewCount = await applicationModel.countDocuments({
+      user: userId,
+      status: "Interview",
+    });
 
-const rejectedCount = await applicationModel.countDocuments({
-  user: userId,
-  status: "Rejected",
-});
+    const rejectedCount = await applicationModel.countDocuments({
+      user: userId,
+      status: "Rejected",
+    });
 
-const offerCount = await applicationModel.countDocuments({
-  user: userId,
-  status: "Offer",
-});
+    const offerCount = await applicationModel.countDocuments({
+      user: userId,
+      status: "Offer",
+    });
 
     const totalPages = Math.ceil(totalApplications / limit);
-
+console.timeEnd("getApplications total");
     return res.status(200).json({
       application: application,
       totalApplications: totalApplications,
-      totalInterview :  interviewCount,
-      totalRejected : rejectedCount,
-      totalApplied : appliedCount,
-      totalOffer : offerCount,
+      totalInterview: interviewCount,
+      totalRejected: rejectedCount,
+      totalApplied: appliedCount,
+      totalOffer: offerCount,
       totalPages: totalPages,
       currentPage: page,
       success: true,
-
     });
   } catch (error) {
     next(error);
@@ -253,14 +247,10 @@ const updateApplication = async (req, res, next) => {
       updateFields.degree = data.degree;
     }
 
-    
-if (data.applicationDate !== undefined) {
-  updateFields.applicationDate =
-    data.applicationDate === ""
-      ? new Date()
-      : data.applicationDate;
-}
-
+    if (data.applicationDate !== undefined) {
+      updateFields.applicationDate =
+        data.applicationDate === "" ? new Date() : data.applicationDate;
+    }
 
     if (Object.keys(updateFields).length === 0) {
       return res.status(400).json({
