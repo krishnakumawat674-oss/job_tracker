@@ -45,9 +45,7 @@ const createApplication = async (req, res, next) => {
 
 const getApplications = async (req, res, next) => {
   try {
-
-    console.time("getApplications total");
-
+console.time("getApplications total");
     const userId = req.user.userId;
     const searchValue = req.query.search;
     const sort = req.query.sort;
