@@ -7,8 +7,14 @@ const errMiddleware = require('./middleware/errmiddleware.js')
 
 const app = express()
 
+
+const allowedOrigins = [
+  "http://localhost:5173",
+  "https://job-tracker-frontend-alpha-ivory.vercel.app"
+];
+
 app.use(cors({
-  origin: 'http://localhost:5173',
+  origin: allowedOrigins,
   credentials: true,
 }))
 
