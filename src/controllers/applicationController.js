@@ -45,7 +45,7 @@ const createApplication = async (req, res, next) => {
 
 const getApplications = async (req, res, next) => {
   try {
-console.time("getApplications total");
+    console.time("getApplications total");
     const userId = req.user.userId;
     const searchValue = req.query.search;
     const sort = req.query.sort;
@@ -130,11 +130,22 @@ console.time("getApplications total");
         ? { company: 1 }
         : { applicationDate: sort === "oldest" ? 1 : -1 };
 
-    const application = await applicationModel
-      .find(query)
-      .sort(sortQuery)
-      .skip(skip)
-      .limit(limit);
+   
+const applicationsQuery = applicationModel
+  .find(query)
+  .sort(sortQuery)
+  .skip(skip)
+  .limit(limit);
+
+if (sort === "company") {
+  applicationsQuery.collation({
+    locale: "en",
+    strength: 2,
+  });
+}
+
+const application = await applicationsQuery;
+
 
     const totalApplications = await applicationModel.countDocuments(query);
     const appliedCount = await applicationModel.countDocuments({
